@@ -20,7 +20,11 @@ def validate_name(name):
 def load_tasks(path=TASKS_FILE):
     if not path.exists():
         return []
-    return json.loads(path.read_text(encoding="utf-8"))
+    tasks = json.loads(path.read_text(encoding="utf-8"))
+    for task in tasks:
+        # Files saved before soft delete existed have no marker: not deleted.
+        task["deleted"] = bool(task.get("deleted", False))
+    return tasks
 
 
 def save_tasks(tasks, path=TASKS_FILE):
@@ -33,7 +37,7 @@ def add_task(name, path=TASKS_FILE):
     if error:
         return False, error
     tasks = load_tasks(path)
-    tasks.append({"name": name.strip(), "done": False})
+    tasks.append({"name": name.strip(), "done": False, "deleted": False})
     save_tasks(tasks, path)
     return True, f"Added task {len(tasks)}: {name.strip()}"
 

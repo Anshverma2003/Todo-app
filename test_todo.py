@@ -12,7 +12,19 @@ class AddTaskTest(unittest.TestCase):
     def test_valid_name_added(self):
         ok, _ = todo.add_task("Buy milk", self.path)
         self.assertTrue(ok)
-        self.assertEqual(todo.load_tasks(self.path), [{"name": "Buy milk", "done": False}])
+        self.assertEqual(todo.load_tasks(self.path), [{"name": "Buy milk", "done": False, "deleted": False}])
+
+    def test_old_file_without_deleted_loads_as_not_deleted(self):
+        self.path.write_text('[{"name": "Old", "done": true}]', encoding="utf-8")
+        self.assertEqual(todo.load_tasks(self.path),
+                         [{"name": "Old", "done": True, "deleted": False}])
+
+    def test_deleted_marker_persists(self):
+        todo.add_task("Gone", self.path)
+        tasks = todo.load_tasks(self.path)
+        tasks[0]["deleted"] = True
+        todo.save_tasks(tasks, self.path)
+        self.assertTrue(todo.load_tasks(self.path)[0]["deleted"])
 
     def test_boundaries(self):
         self.assertTrue(todo.add_task("a", self.path)[0])
