@@ -39,7 +39,35 @@ def add_task(name, path=TASKS_FILE):
     tasks = load_tasks(path)
     tasks.append({"name": name.strip(), "done": False, "deleted": False})
     save_tasks(tasks, path)
-    return True, f"Added task {len(tasks)}: {name.strip()}"
+    return True, f"Added task {len(visible_tasks(tasks))}: {name.strip()}"
+
+
+def visible_tasks(tasks):
+    """Tasks the user sees, in order. Numbers shown are positions in this list."""
+    return [t for t in tasks if not t["deleted"]]
+
+
+def list_tasks(path=TASKS_FILE):
+    return [f"{i}. {t['name']}" for i, t in enumerate(visible_tasks(load_tasks(path)), 1)]
+
+
+def delete_task(number, path=TASKS_FILE):
+    """Soft-delete the task with the given number from the visible list.
+    Returns (ok, message)."""
+    tasks = load_tasks(path)
+    visible = visible_tasks(tasks)
+    try:
+        number = int(str(number).strip())
+    except ValueError:
+        return False, "Please give the task number as a whole number."
+    if not visible:
+        return False, "There are no tasks to delete."
+    if not 1 <= number <= len(visible):
+        return False, f"No task number {number}. Choose 1 to {len(visible)}."
+    task = visible[number - 1]
+    task["deleted"] = True  # same dict object as in tasks; the record stays in the file
+    save_tasks(tasks, path)
+    return True, f"Deleted task {number}: {task['name']}"
 
 
 def main(argv):
@@ -47,7 +75,14 @@ def main(argv):
         ok, message = add_task(" ".join(argv[2:]))
         print(message)
         return 0 if ok else 1
-    print('Usage: python todo.py add "task name"')
+    if len(argv) >= 2 and argv[1] == "list":
+        print("\n".join(list_tasks()) or "No tasks.")
+        return 0
+    if len(argv) == 3 and argv[1] == "delete":
+        ok, message = delete_task(argv[2])
+        print(message)
+        return 0 if ok else 1
+    print('Usage: python todo.py add "task name" | list | delete NUMBER')
     return 1
 
 

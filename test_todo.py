@@ -44,5 +44,33 @@ class AddTaskTest(unittest.TestCase):
         self.assertIn("too long", msg)
 
 
+class DeleteTaskTest(unittest.TestCase):
+    def setUp(self):
+        self.path = Path(tempfile.mkdtemp()) / "tasks.json"
+        for n in ("A", "B", "C"):
+            todo.add_task(n, self.path)
+
+    def test_delete_marks_saves_and_keeps_record(self):
+        ok, _ = todo.delete_task("2", self.path)
+        self.assertTrue(ok)
+        tasks = todo.load_tasks(self.path)
+        self.assertEqual(len(tasks), 3)
+        self.assertTrue(tasks[1]["deleted"])
+        self.assertEqual(todo.list_tasks(self.path), ["1. A", "2. C"])
+
+    def test_numbers_consistent_after_delete(self):
+        todo.delete_task(1, self.path)
+        todo.delete_task(1, self.path)  # now removes B
+        self.assertEqual(todo.list_tasks(self.path), ["1. C"])
+        todo.add_task("D", self.path)
+        self.assertEqual(todo.list_tasks(self.path), ["1. C", "2. D"])
+
+    def test_invalid_numbers(self):
+        for bad in ("0", "4", "-1", "x", ""):
+            ok, _ = todo.delete_task(bad, self.path)
+            self.assertFalse(ok)
+        self.assertEqual(len(todo.list_tasks(self.path)), 3)
+
+
 if __name__ == "__main__":
     unittest.main()
