@@ -1,10 +1,11 @@
-"""Tiny command-line to-do app. Currently supports: add a task."""
+"""Tiny command-line to-do app. Currently supports: add a task, list tasks."""
 import json
 import sys
 from pathlib import Path
 
 TASKS_FILE = Path("tasks.json")
 MAX_NAME_LENGTH = 100
+EMPTY_MESSAGE = "No tasks yet. Enjoy your free time!"
 
 
 def validate_name(name):
@@ -18,13 +19,15 @@ def validate_name(name):
 
 
 def load_tasks(path=TASKS_FILE):
+    """Return a list of {"name": str, "done": bool}; empty if no file."""
+    path = Path(path)
     if not path.exists():
         return []
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def save_tasks(tasks, path=TASKS_FILE):
-    path.write_text(json.dumps(tasks, indent=2), encoding="utf-8")
+    Path(path).write_text(json.dumps(tasks, indent=2), encoding="utf-8")
 
 
 def add_task(name, path=TASKS_FILE):
@@ -38,12 +41,25 @@ def add_task(name, path=TASKS_FILE):
     return True, f"Added task {len(tasks)}: {name.strip()}"
 
 
+def format_tasks(tasks):
+    """Numbered lines (from 1) with [x] for done and [ ] for not done."""
+    if not tasks:
+        return EMPTY_MESSAGE
+    return "\n".join(
+        f"{i}. [{'x' if t.get('done') else ' '}] {t['name']}"
+        for i, t in enumerate(tasks, start=1)
+    )
+
+
 def main(argv):
+    if argv[1:2] == ["list"]:
+        print(format_tasks(load_tasks()))
+        return 0
     if len(argv) >= 2 and argv[1] == "add":
         ok, message = add_task(" ".join(argv[2:]))
         print(message)
         return 0 if ok else 1
-    print('Usage: python todo.py add "task name"')
+    print('Usage: python todo.py add "task name" | list')
     return 1
 
 
